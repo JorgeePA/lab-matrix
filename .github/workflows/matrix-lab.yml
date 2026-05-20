@@ -6,24 +6,21 @@ on:
       - main
       - develop
   pull_request:
-  concurrency:
+
+concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         node: [18, 20]
         mode: [debug, release]
-
-        exclude:
-          - os: windows-latest
-            node: 18
-            mode: release
 
         include:
           - os: ubuntu-latest
@@ -31,6 +28,12 @@ jobs:
             mode: release
             environment: production
             extra_flags: "--optimize"
+
+        exclude:
+          - os: windows-latest
+            node: 18
+            mode: release
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,19 +49,18 @@ jobs:
           echo "Node: ${{ matrix.node }}"
           echo "Mode: ${{ matrix.mode }}"
 
-      - name: Extra config
-  if: matrix.environment == 'production'
-  run: |
-    echo "PRODUCTION MODE"
-    echo "Flags: ${{ matrix.extra_flags }}"
+      - name: Production config
+        if: matrix.environment == 'production'
+        run: |
+          echo "PRODUCTION MODE"
+          echo "Flags: ${{ matrix.extra_flags }}"
 
       - name: Job Summary
         run: |
-    echo "## Matrix Execution Summary" >> $GITHUB_STEP_SUMMARY
-    echo "" >> $GITHUB_STEP_SUMMARY
-    echo "- OS: ${{ matrix.os }}" >> $GITHUB_STEP_SUMMARY
-    echo "- Node: ${{ matrix.node }}" >> $GITHUB_STEP_SUMMARY
-    echo "- Mode: ${{ matrix.mode }}" >> $GITHUB_STEP_SUMMARY
-    echo "- Event: ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
-    echo "- Branch: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
-
+          echo "## Matrix Execution Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- OS: ${{ matrix.os }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Node: ${{ matrix.node }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Mode: ${{ matrix.mode }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Event: ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Branch: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
